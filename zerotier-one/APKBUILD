@@ -1,14 +1,15 @@
 pkgname=zerotier-one
-pkgver=1.14.2
-pkgrel=1
+pkgver=1.16.2
+pkgrel=0
+_commit=899352e38405968516bb12a770f0ac02f6058fa8
 pkgdesc="ZeroTier virtual network endpoint"
 url="https://www.zerotier.com/"
-arch="x86 aarch64"
-license="BUSL-1.1"
+arch="x86 x86_64 aarch64"
+license="MPL-2.0"
 makedepends="linux-headers"
-source="$pkgname-$pkgver.tar.gz::https://codeload.github.com/zerotier/ZeroTierOne/tar.gz/refs/tags/$pkgver
+source="$pkgname-$_commit.tar.gz::https://codeload.github.com/zerotier/ZeroTierOne/tar.gz/$_commit
 	zerotier-one.initd"
-builddir="$srcdir/ZeroTierOne-$pkgver"
+builddir="$srcdir/ZeroTierOne-$_commit"
 
 build() {
 	make -j2 ZT_SSO_SUPPORTED=0 one
@@ -25,5 +26,5 @@ package() {
 	ln -s zerotier-one "$pkgdir/usr/sbin/zerotier-idtool"
 }
 
-sha512sums="9d022afcf81543d6ee938219a3712da846fe895b0fd65cfd6ec8ed173f0e208516031b6d2303ab42fd21806d9ba5ff6fdb0d850a0cbb32b268d53accb093cdf5  zerotier-one-1.14.2.tar.gz
+sha512sums="cd5b674541e74b0873e9b232d305b3bee94d1f3babee7e94a5398b42af2e916852b410cf78df0f4f23ec5f48e6b0d470cec2cc94fabbe6c190430504b979842a  zerotier-one-899352e38405968516bb12a770f0ac02f6058fa8.tar.gz
 271faa8bf09c1e09ea67d90749fe392aea590613741d6e37fd7cc4d059915902b38336b9138b9dc9109f1b425f5440272549a83d0fed30389b4851e7eb4b106c  zerotier-one.initd"
