@@ -1,0 +1,44 @@
+name: Alpine APK
+on: [push, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {arch: x86, platform: linux/386, runner: ubuntu-24.04}
+          - {arch: aarch64, platform: linux/arm64, runner: ubuntu-24.04-arm}
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build with abuild
+        run: |
+          mkdir -p out
+          docker run --rm --platform '${{ matrix.platform }}' -v "$PWD/zerotier-one:/recipe:ro" -v "$PWD/out:/out" alpine:3.22 sh -euxc '
+            test "$(apk --print-arch)" = "${{ matrix.arch }}"
+            apk add alpine-sdk linux-headers sudo
+            adduser -D builder
+            addgroup builder abuild
+            mkdir -p /home/builder/aports/local
+            cp -R /recipe /home/builder/aports/local/zerotier-one
+            chown -R builder:builder /home/builder/aports
+            su builder -c "abuild-keygen -an"
+            cp /home/builder/.abuild/*.pub /etc/apk/keys/
+            su builder -c "cd ~/aports/local/zerotier-one && abuild"
+            cp /home/builder/packages/local/${{ matrix.arch }}/zerotier-one-[0-9]*.apk /out/
+            cp /home/builder/.abuild/*.pub /out/
+          '
+      - name: Install and verify in clean Alpine
+        run: |
+          docker run --rm --platform '${{ matrix.platform }}' -v "$PWD/out:/out:ro" alpine:3.22 sh -euxc '
+            cp /out/*.pub /etc/apk/keys/
+            apk add /out/*.apk
+            zerotier-one -v | grep -F 1.14.2
+          '
+      - uses: actions/upload-artifact@v4
+        with:
+          name: zerotier-one-alpine-3.22-${{ matrix.arch }}
+          path: out/
+          if-no-files-found: error
