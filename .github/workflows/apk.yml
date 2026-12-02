@@ -32,13 +32,42 @@ jobs:
           '
       - name: Install and verify in clean Alpine
         run: |
-          docker run --rm --platform '${{ matrix.platform }}' -v "$PWD/out:/out:ro" alpine:3.22 sh -euxc '
+          docker run --rm --platform '${{ matrix.platform }}' -v "$PWD/out:/out" alpine:3.22 sh -euxc '
             cp /out/*.pub /etc/apk/keys/
-            apk add /out/*.apk
+            apk add openrc /out/*.apk
             zerotier-one -v | grep -F 1.14.2
+            # Container PID 1 is sh, not OpenRC; initialize its volatile state.
+            mkdir -p /run/openrc
+            echo default > /run/openrc/softlevel
+            rc-update add zerotier-one default
+            /etc/init.d/zerotier-one --nodeps start
+            /etc/init.d/zerotier-one status
+            /etc/init.d/zerotier-one --nodeps stop
+            cp /usr/sbin/zerotier-one /out/zerotier-one-${{ matrix.arch }}
+            tar -C /out -czf /tmp/package.tar.gz $(cd /out && echo *.apk *.pub)
+            mv /tmp/package.tar.gz /out/package-${{ matrix.arch }}.tar.gz
           '
       - uses: actions/upload-artifact@v4
         with:
           name: zerotier-one-alpine-3.22-${{ matrix.arch }}
           path: out/
           if-no-files-found: error
+  release:
+    needs: build
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+      - name: Publish verified binaries and APK bundles
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir assets
+          cp dist/*/zerotier-one-x86 dist/*/zerotier-one-aarch64 dist/*/package-*.tar.gz assets/
+          cd assets
+          sha256sum * > SHA256SUMS
+          gh release create "build-${GITHUB_RUN_NUMBER}-${GITHUB_RUN_ATTEMPT}" * --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "ZeroTier for Alpine · build $GITHUB_RUN_NUMBER.$GITHUB_RUN_ATTEMPT" --notes "Built from $GITHUB_SHA for Alpine 3.22 x86 and aarch64."

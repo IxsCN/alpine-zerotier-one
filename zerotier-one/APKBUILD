@@ -1,12 +1,13 @@
 pkgname=zerotier-one
 pkgver=1.14.2
-pkgrel=0
+pkgrel=1
 pkgdesc="ZeroTier virtual network endpoint"
 url="https://www.zerotier.com/"
 arch="x86 aarch64"
 license="BUSL-1.1"
 makedepends="linux-headers"
-source="$pkgname-$pkgver.tar.gz::https://codeload.github.com/zerotier/ZeroTierOne/tar.gz/refs/tags/$pkgver"
+source="$pkgname-$pkgver.tar.gz::https://codeload.github.com/zerotier/ZeroTierOne/tar.gz/refs/tags/$pkgver
+	zerotier-one.initd"
 builddir="$srcdir/ZeroTierOne-$pkgver"
 
 build() {
@@ -18,9 +19,11 @@ check() {
 }
 
 package() {
+	install -Dm755 "$srcdir/zerotier-one.initd" "$pkgdir/etc/init.d/zerotier-one"
 	install -Dm755 zerotier-one "$pkgdir/usr/sbin/zerotier-one"
 	ln -s zerotier-one "$pkgdir/usr/sbin/zerotier-cli"
 	ln -s zerotier-one "$pkgdir/usr/sbin/zerotier-idtool"
 }
 
-sha512sums="9d022afcf81543d6ee938219a3712da846fe895b0fd65cfd6ec8ed173f0e208516031b6d2303ab42fd21806d9ba5ff6fdb0d850a0cbb32b268d53accb093cdf5  zerotier-one-1.14.2.tar.gz"
+sha512sums="9d022afcf81543d6ee938219a3712da846fe895b0fd65cfd6ec8ed173f0e208516031b6d2303ab42fd21806d9ba5ff6fdb0d850a0cbb32b268d53accb093cdf5  zerotier-one-1.14.2.tar.gz
+271faa8bf09c1e09ea67d90749fe392aea590613741d6e37fd7cc4d059915902b38336b9138b9dc9109f1b425f5440272549a83d0fed30389b4851e7eb4b106c  zerotier-one.initd"

@@ -1,0 +1,16 @@
+#!/sbin/openrc-run
+
+description="ZeroTier One virtual network service"
+command=/usr/sbin/zerotier-one
+command_args=/var/lib/zerotier-one
+command_background=yes
+pidfile=/run/zerotier-one.pid
+
+depend() {
+	need net
+	after firewall
+}
+
+start_pre() {
+	checkpath --directory --owner root:root --mode 0700 /var/lib/zerotier-one
+}
